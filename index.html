@@ -44,6 +44,9 @@ th{color:var(--mute);font-weight:500}
 .t-ok{color:var(--ok)}.t-low{color:var(--low)}.t-high{color:var(--high)}
 .stats{display:flex;gap:16px;font-size:14px;color:var(--mute);margin-bottom:8px;flex-wrap:wrap}
 .stats b{color:var(--ink)}
+.sfx{position:relative}.sfx input{padding-right:54px}.sfx .cap{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none;font-size:14px}
+.stats .qty{margin-left:auto;color:var(--ink);font-weight:700}
+#noteList{font-size:14px;color:var(--ink);margin-bottom:8px}
 .hint{font-size:13px;color:var(--mute);margin-top:6px}
 .msg{font-size:14px;color:var(--mute);margin-top:8px;min-height:18px}
 .warn{color:var(--high);font-weight:700}
@@ -87,15 +90,18 @@ th{color:var(--mute);font-weight:500}
   <div class="grid2 mt">
     <div><label for="pForm">Dạng bào chế</label>
       <select id="pForm"><option>Bột</option><option>Nước</option><option>Tiêm</option></select></div>
-    <div><label for="pUnit">Đơn vị tính</label>
-      <select id="pUnit"><option>thùng</option><option>bao</option><option>hộp</option></select></div>
+    <div><label for="pSpec">Quy cách</label><select id="pSpec"></select></div>
   </div>
   <div class="grid2 mt">
-    <div><label for="pPer" id="lbPer">Số lượng trên 1 (thùng)</label><input id="pPer" type="number" inputmode="decimal" min="0" step="any"></div>
-    <div><label for="std">Khối lượng chuẩn (kg)</label><input id="std" type="number" inputmode="decimal" min="0" step="any" placeholder="vd. 12.500"></div>
+    <div><label for="pUnit">Đơn vị tính</label>
+      <select id="pUnit"><option>THÙNG</option><option>BAO</option><option>HỘP</option></select></div>
+    <div><label for="pPer" id="lbPer">Số lượng trên 1 (THÙNG)</label><div class="sfx"><input id="pPer" type="number" inputmode="decimal" min="0" step="any"><span class="cap" id="perCap">túi</span></div></div>
   </div>
-  <div class="mt"><label for="tol">Sai số cho phép (± g)</label>
-    <select id="tol"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></div>
+  <div class="grid2 mt">
+    <div><label for="std">Khối lượng chuẩn (kg)</label><input id="std" type="number" inputmode="decimal" min="0" step="any" placeholder="vd. 12.500"></div>
+    <div><label for="tol">Sai số cho phép (± g)</label>
+      <select id="tol"><option value="30">30 g</option><option value="50">50 g</option><option value="70">70 g</option></select></div>
+  </div>
 </section>
 
 <section class="card">
@@ -107,19 +113,17 @@ th{color:var(--mute);font-weight:500}
   <div id="noteBox" style="display:none" class="mt">
     <div class="grid2">
       <div><label for="note">Ghi chú (không đạt)</label><input id="note" placeholder="Lý do"></div>
-      <div><label for="le">Số lượng lẻ</label><input id="le" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div><label for="le">Số lượng lẻ</label><div class="sfx"><input id="le" type="number" inputmode="decimal" min="0" step="any"><span class="cap" id="leCap">túi</span></div></div>
     </div>
   </div>
   <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">Chưa kết nối cân</span></div>
 </section>
 
 <section class="card">
-  <div class="grid2">
+  <div class="row">
     <div><label for="baud">Tốc độ baud</label>
       <select id="baud"><option>1200</option><option>2400</option><option selected>9600</option><option>19200</option><option>115200</option></select></div>
-  </div>
-  <div class="row mt">
-    <button id="conn">Kết nối cân (USB/COM)</button>
+    <button id="conn">Kết nối cân</button>
     <button class="ghost" id="disc" disabled>Ngắt</button>
   </div>
   <div class="msg" id="msg"></div>
@@ -131,12 +135,12 @@ th{color:var(--mute);font-weight:500}
 </section>
 
 <section class="card">
-  <div class="stats"><span>Tổng số <span class="uw">thùng</span>: <b id="sN">0</b></span><span>Đạt: <b id="sOk">0</b></span><span>Không đạt: <b id="sBad">0</b></span></div>
+  <div class="stats"><span>Tổng số <span class="uw">THÙNG</span>: <b id="sN">0</b></span><span>Đạt: <b id="sOk">0</b></span><span>Không đạt: <b id="sBad">0</b></span><span class="qty">Tổng số lượng: <span id="sQty">0</span> <span id="qUnit">túi</span></span></div>
+  <div id="noteList" style="display:none"></div>
   <div class="tablewrap"><table>
-    <thead><tr><th>STT</th><th>Giờ</th><th>Số lượng</th><th>Khối lượng (Kg)</th><th>KQ</th></tr></thead>
+    <thead><tr><th>STT</th><th>Giờ</th><th>Số lượng</th><th>Khối lượng (Kg)</th><th>KQ</th><th>Số lượng lẻ</th><th style="text-align:left">Ghi chú</th></tr></thead>
     <tbody id="log"></tbody>
   </table></div>
-  <div style="text-align:right;font-weight:700;margin-top:10px">Tổng số lượng: <span id="sQty">0</span> <span id="qUnit">túi</span></div>
   <div class="grid2 mt">
     <button class="big ghost" id="btnKeep">CÒN TIẾP</button>
     <button class="big" id="btnEnd">KẾT THÚC</button>
@@ -163,7 +167,8 @@ const DESTINATIONS=[
 ];
 /* ================================================================ */
 const $=id=>document.getElementById(id);
-const FIELDS=['pName','pLine','pLot','pMfg','pForm','pUnit','pPer','std','tol','devName'];
+const FIELDS=['pName','pLine','pLot','pMfg','pForm','pSpec','pUnit','pPer','std','tol','devName'];
+const SPECS={'Bột':['10g','50g','100g','250g','500g','1kg','3kg','5kg','10kg','20kg','25kg'],'Nước':['5ml','10ml','20ml','50ml','100ml','250ml','500ml','1L','5L','10L','20L','25L'],'Tiêm':['5ml','10ml','20ml','50ml','100ml','250ml']};
 const UPPER=['pName','pLine','pLot'];
 const CAPS={'Bột':'túi','Nước':'chai','Tiêm':'chai'};
 const LBL={ok:'ĐẠT',low:'THIẾU',high:'DƯ'},REV={'ĐẠT':'ok','THIẾU':'low','DƯ':'high'};
@@ -181,32 +186,40 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const capWord=()=>CAPS[$('pForm').value]||'túi';
 
 /* ---------- lưu nhớ trên máy ---------- */
+function fillSpec(keep){const l=SPECS[$('pForm').value]||[];$('pSpec').innerHTML='<option value="">— Chọn —</option>'+l.map(x=>`<option>${x}</option>`).join('');if(keep&&l.includes(keep))$('pSpec').value=keep;}
+function setSel(id,v){const u=String(v==null?'':v).toUpperCase();const o=[...$(id).options].find(x=>x.value.toUpperCase()===u);if(o)$(id).value=o.value;}
 function persist(){try{localStorage.setItem('can_log3',JSON.stringify(log));
  FIELDS.forEach(k=>localStorage.setItem('can_'+k,$(k).value));}catch(e){}}
 function load(){try{FIELDS.forEach(k=>{const v=localStorage.getItem('can_'+k);if(v!=null)$(k).value=v;});
  const l=JSON.parse(localStorage.getItem('can_log3')||'null');if(Array.isArray(l))log=l;}catch(e){}
- if(!$('pForm').value)$('pForm').value='Bột';if(!$('pUnit').value)$('pUnit').value='thùng';if(!$('tol').value)$('tol').value='10';
+ let sp='';try{sp=localStorage.getItem('can_pSpec')||'';}catch(e){}
+ if(!$('pForm').value)$('pForm').value='Bột';fillSpec(sp);
+ if(!$('pForm').value)$('pForm').value='Bột';if(!$('pUnit').value)$('pUnit').value='THÙNG';if(!$('tol').value)$('tol').value='30';
  lastIdx=log.length-1;}
-function syncUnits(){const u=$('pUnit').value;$('lbPer').textContent='Số lượng trên 1 ('+u+')';
+function syncUnits(){const u=$('pUnit').value;$('lbPer').textContent='Số lượng trên 1 ('+u+')';$('perCap').textContent=capWord();$('leCap').textContent=capWord();
  document.querySelectorAll('.uw').forEach(x=>x.textContent=u);$('qUnit').textContent=capWord();}
 
 /* ---------- đánh giá ---------- */
 function judge(w){const std=num($('std').value),tol=Math.abs(num($('tol').value))/1000,d=w-std;
  return {std,d,res:Math.abs(d)<=tol+1e-9?'ok':(d<0?'low':'high')};}
 function info(){return {name:$('pName').value.trim(),line:$('pLine').value.trim(),lot:$('pLot').value.trim(),mfg:$('pMfg').value.trim(),
- form:$('pForm').value,unit:$('pUnit').value,per:num($('pPer').value),std:num($('std').value),tol:num($('tol').value),staff:$('devName').value.trim(),cap:capWord()};}
+ form:$('pForm').value,spec:$('pSpec').value,unit:$('pUnit').value,per:num($('pPer').value),std:num($('std').value),tol:num($('tol').value),staff:$('devName').value.trim(),cap:capWord()};}
 
 function render(){const r=$('read');
  if(cur==null){r.className='read';$('val').textContent='--';$('state').textContent='Chưa có số liệu';$('diff').textContent='Kết nối cân để tự động lưu mỗi lần cân';return;}
  const j=judge(cur);r.className='read '+j.res;$('val').textContent=f3(cur);$('state').textContent=LBL[j.res];
  $('diff').textContent='Chuẩn '+f3(j.std)+' kg · lệch '+(j.d>0?'+':'')+f3(j.d)+' kg';}
 function renderLog(){const tb=$('log');
- if(!log.length)tb.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--mute)">Chưa có lần cân nào</td></tr>';
- else tb.innerHTML=log.map((e,i)=>({e,i})).reverse().map(x=>`<tr><td>${x.i+1}</td><td>${esc(x.e.t)}</td><td>${x.e.q}</td><td>${f3(x.e.w)}</td><td class="t-${x.e.res}">${LBL[x.e.res]}</td></tr>`).join('');
+ if(!log.length)tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--mute)">Chưa có lần cân nào</td></tr>';
+ else tb.innerHTML=log.map((e,i)=>({e,i})).reverse().map(x=>`<tr><td>${x.i+1}</td><td>${esc(x.e.t)}</td><td>${x.e.q} ${esc((x.e.inf&&x.e.inf.cap)||capWord())}</td><td>${f3(x.e.w)}</td><td class="t-${x.e.res}">${LBL[x.e.res]}</td><td>${x.e.res==='ok'||x.e.le===''?'':esc(x.e.le)}</td><td style="text-align:left">${esc(x.e.note||'')}</td></tr>`).join('');
  const ok=log.filter(e=>e.res==='ok').length;
  $('sN').textContent=log.length;$('sOk').textContent=ok;$('sBad').textContent=log.length-ok;
  $('sQty').textContent=log.reduce((a,e)=>a+num(e.q),0);
+
+ const nl=badNotes(log);const nb=$('noteList');
+ if(nl.length){nb.style.display='block';nb.innerHTML='<b>Ghi chú:</b><br>'+nl.map(x=>'- '+esc(x)).join('<br>');}else{nb.style.display='none';nb.innerHTML='';}
  syncUnits();}
+function badNotes(a){return a.filter(e=>e.res!=='ok'&&String(e.note||'').trim()).map(e=>String(e.note).trim());}
 function showNote(){const e=log[lastIdx];const b=$('noteBox');
  if(e&&e.res!=='ok'){b.style.display='block';$('note').value=e.note||'';$('le').value=e.le===''||e.le==null?'':e.le;}
  else{b.style.display='none';$('note').value='';$('le').value='';}}
@@ -268,12 +281,10 @@ function initDest(){const s=$('destSel');
 function markAllUnsynced(){log.forEach(e=>{e.sy=false;e.rev++;});persist();}
 
 function toRow(e,st){const i=e.inf;
- return [e.id,e.d,e.t,i.staff,i.name,i.line,i.lot,i.mfg,i.form,i.unit,i.per,i.std,i.tol,e.q,i.cap,f3(e.w)*1,LBL[e.res],e.res==='ok'?'':num(e.le),e.note||'',st];}
+ return [e.id,e.d,e.t,i.staff,i.name,i.line,i.lot,i.mfg,i.form,i.unit,i.per,i.std,i.tol,e.q,i.cap,f3(e.w)*1,LBL[e.res],e.res==='ok'?'':num(e.le),e.note||'',st,i.spec||''];}
 function buildTotal(entries){const f=entries[0].inf,ok=entries.filter(e=>e.res==='ok').length,bad=entries.length-ok;
- const bads=entries.filter(e=>e.res!=='ok');const now=new Date();
- return [[f.lot,f.name,f.line].join('|'),entries[0].d+' '+entries[0].t,dStr(now)+' '+tStr(now),$('destSel').value,$('tabSel').value,f.staff,
-  f.name,f.line,f.lot,f.mfg,f.form,f.unit,f.per,f.std,f.tol,entries.length,ok,bad,Math.round(ok/entries.length*1000)/10,
-  entries.reduce((a,e)=>a+num(e.q),0),f.cap,bads.reduce((a,e)=>a+num(e.le),0),bads.map(e=>e.note).filter(Boolean).join('; ')];}
+ return [entries[0].d,f.staff,f.name,f.line,f.lot,f.mfg,f.spec||'',f.per+' '+f.cap,entries.length,ok,bad,
+  entries.reduce((a,e)=>a+num(e.q),0)+' '+f.cap,badNotes(entries).map(x=>'- '+x).join('\n')];}
 async function push(entries,status,withTotal,force){const d=curDest();
  try{const body={sheet:$('tabSel').value,rows:entries.map(e=>toRow(e,status))};
   if(entries.length&&okDup[lotKey(entries[0].inf)])body.force=true;
@@ -295,7 +306,7 @@ function openModal(title,body,btns){$('modalTitle').textContent=title;$('modalBo
  const b=$('modalBtns');b.innerHTML='';btns.forEach(x=>{const el=document.createElement('button');el.textContent=x.t;if(x.ghost)el.className='ghost';
   el.onclick=()=>{closeModal();x.fn&&x.fn();};b.appendChild(el);});$('modal').style.display='flex';}
 function closeModal(){$('modal').style.display='none';}
-function dupAsk(i,again2,status,x){x=x||{};openModal('⚠ Trùng lô đã KẾT THÚC','Lô <b>'+esc(i.lot)+'</b> · '+esc(i.name)+' · '+esc(i.line)+' đã KẾT THÚC trước đó (đã có trong sheet TỔNG).<br>Kết thúc lúc: '+esc(x.end)+' · '+esc(x.px)+' / '+esc(x.tab)+' · NV: '+esc(x.staff)+' · '+esc(x.count)+' lần cân.<br>Nếu nhập nhầm, hãy Hủy và sửa lại Số lô / Tên sản phẩm / Line hàng. Nếu vẫn lưu, dòng TỔNG cũ sẽ bị ghi đè.',
+function dupAsk(i,again2,status,x){x=x||{};openModal('⚠ Trùng lô đã KẾT THÚC','Lô <b>'+esc(i.lot)+'</b> · '+esc(i.name)+' · '+esc(i.line)+' đã KẾT THÚC trước đó (đã có trong sheet TỔNG).<br>Ngày cân: '+esc(x.end)+' · NV: '+esc(x.staff)+' · '+esc(x.count)+' thùng.<br>Nếu nhập nhầm, hãy Hủy và sửa lại Số lô / Tên sản phẩm / Line hàng. Nếu vẫn lưu, dòng TỔNG cũ sẽ bị ghi đè.',
  [{t:'Hủy',ghost:true},{t:'Vẫn lưu (ghi đè)',fn:()=>{okDup[lotKey(i)]=1;again2();}}]);}
 function warnDest(){openModal('Chưa chọn nơi lưu','Hãy bấm <b>ĐIỀU CHỈNH</b> để chọn Phân xưởng và Tổ trước.',[{t:'Đã hiểu'}]);}
 
@@ -323,10 +334,9 @@ async function finish(status,skip,force){
 function restoreRows(rows){
  log=rows.map(r=>{const w=num(r[15]),res=REV[String(r[16])]||'ok';
   return {id:String(r[0]),d:String(r[1]),t:String(r[2]),w:w,res:res,q:num(r[13]),le:res==='ok'?'':num(r[17]),note:String(r[18]||''),
-   inf:{staff:String(r[3]),name:String(r[4]),line:String(r[5]),lot:String(r[6]),mfg:String(r[7]),form:String(r[8]),unit:String(r[9]),per:num(r[10]),std:num(r[11]),tol:num(r[12]),cap:String(r[14]||'túi')},sy:true,rev:0};});
+   inf:{staff:String(r[3]),name:String(r[4]),line:String(r[5]),lot:String(r[6]),mfg:String(r[7]),form:String(r[8]),unit:String(r[9]),per:num(r[10]),std:num(r[11]),tol:num(r[12]),cap:String(r[14]||'túi'),spec:String(r[20]||'')},sy:true,rev:0};});
  const f=rows[0];$('pName').value=f[4];$('pLine').value=f[5];$('pLot').value=f[6];$('pMfg').value=f[7];
- if([...$('pForm').options].some(o=>o.value===f[8]))$('pForm').value=f[8];
- if([...$('pUnit').options].some(o=>o.value===f[9]))$('pUnit').value=f[9];
+ setSel('pForm',f[8]);fillSpec(String(f[20]||''));setSel('pUnit',f[9]);
  $('pPer').value=f[10];$('std').value=f[11];if([...$('tol').options].some(o=>o.value===String(f[12])))$('tol').value=String(f[12]);
  lastIdx=log.length-1;cur=null;persist();syncUnits();render();renderLog();showNote();}
 async function openResume(){
@@ -356,7 +366,8 @@ $('conn').onclick=connect;$('disc').onclick=disconnect;
 $('useManual').onclick=()=>{const v=parseFloat($('manual').value);if(isFinite(v))addEntry(v);};
 UPPER.forEach(k=>$(k).addEventListener('input',()=>{const s=$(k).selectionStart;$(k).value=$(k).value.toUpperCase();try{$(k).setSelectionRange(s,s);}catch(e){}persist();}));
 ['pMfg','pPer','devName'].forEach(k=>$(k).addEventListener('input',persist));
-['pForm','pUnit'].forEach(k=>$(k).onchange=()=>{syncUnits();persist();});
+$('pForm').onchange=()=>{fillSpec($('pSpec').value);syncUnits();persist();renderLog();};
+['pUnit','pSpec'].forEach(k=>$(k).onchange=()=>{syncUnits();persist();});
 ['std','tol'].forEach(k=>{$(k).addEventListener('input',()=>{persist();render();});$(k).addEventListener('change',()=>{persist();render();});});
 $('note').oninput=editNote;$('le').oninput=editNote;
 $('clear').onclick=()=>openModal('Xóa bảng','Xóa toàn bộ bảng cân trên máy này (không xóa dữ liệu đã lưu trên Google Sheet)?',[{t:'Xóa',fn:clearAll},{t:'Hủy',ghost:true}]);
