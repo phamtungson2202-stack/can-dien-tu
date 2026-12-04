@@ -283,12 +283,12 @@ function initDest(){const s=$('destSel');
 function markAllUnsynced(){log.forEach(e=>{e.sy=false;e.rev++;});persist();}
 
 function toRow(e,st){const i=e.inf;
- return [e.id,e.d,e.t,i.staff,i.name,i.line,i.lot,i.mfg,i.form,i.unit,i.per,i.std,i.tol,e.q,i.cap,f3(e.w)*1,LBL[e.res],e.note||'',e.res==='ok'?'':num(e.le),st,i.spec||''];}
+ return [e.id,e.d,e.t,i.staff,i.name,i.line,i.lot,i.mfg,i.spec||'',i.form,i.unit,i.per,i.std,i.tol,e.q,i.cap,f3(e.w)*1,LBL[e.res],e.note||'',e.res==='ok'?'':num(e.le),st];}
 function buildTotal(entries){const f=entries[0].inf,ok=entries.filter(e=>e.res==='ok').length,bad=entries.length-ok;
  return [entries[0].d,f.staff,f.name,f.line,f.lot,f.mfg,f.spec||'',f.per+' '+f.cap,entries.length,ok,bad,
   entries.reduce((a,e)=>a+num(e.q),0)+' '+f.cap,badNotes(entries).map(x=>'- '+x).join('\n')];}
 async function push(entries,status,withTotal,force){const d=curDest();
- try{const body={sheet:$('tabSel').value,rows:entries.map(e=>toRow(e,status))};
+ try{const body={v:2,sheet:$('tabSel').value,rows:entries.map(e=>toRow(e,status))};
   if(entries.length&&okDup[lotKey(entries[0].inf)])body.force=true;
   if(withTotal&&entries.length){body.total=buildTotal(entries);if(force)body.force=true;}
   const r=await call(d.url,{method:'POST',body:JSON.stringify(body)});
@@ -334,12 +334,12 @@ async function finish(status,skip,force){
 
 /* ---------- Tiếp tục lô đã lưu ---------- */
 function restoreRows(rows){
- log=rows.map(r=>{const w=num(r[15]),res=REV[String(r[16])]||'ok';
-  return {id:String(r[0]),d:String(r[1]),t:String(r[2]),w:w,res:res,q:num(r[13]),le:res==='ok'?'':num(r[18]),note:String(r[17]||''),
-   inf:{staff:String(r[3]),name:String(r[4]),line:String(r[5]),lot:String(r[6]),mfg:String(r[7]),form:String(r[8]),unit:String(r[9]),per:num(r[10]),std:num(r[11]),tol:num(r[12]),cap:String(r[14]||'túi'),spec:String(r[20]||'')},sy:true,rev:0};});
+ log=rows.map(r=>{const w=num(r[16]),res=REV[String(r[17])]||'ok';
+  return {id:String(r[0]),d:String(r[1]),t:String(r[2]),w:w,res:res,q:num(r[14]),le:res==='ok'?'':num(r[19]),note:String(r[18]||''),
+   inf:{staff:String(r[3]),name:String(r[4]),line:String(r[5]),lot:String(r[6]),mfg:String(r[7]),spec:String(r[8]||''),form:String(r[9]),unit:String(r[10]),per:num(r[11]),std:num(r[12]),tol:num(r[13]),cap:String(r[15]||'túi')},sy:true,rev:0};});
  const f=rows[0];$('pName').value=f[4];$('pLine').value=f[5];$('pLot').value=f[6];$('pMfg').value=f[7];
- setSel('pForm',f[8]);fillSpec(String(f[20]||''));setSel('pUnit',f[9]);
- $('pPer').value=f[10];$('std').value=f[11];if([...$('tol').options].some(o=>o.value===String(f[12])))$('tol').value=String(f[12]);
+ setSel('pForm',f[9]);fillSpec(String(f[8]||''));setSel('pUnit',f[10]);
+ $('pPer').value=f[11];$('std').value=f[12];if([...$('tol').options].some(o=>o.value===String(f[13])))$('tol').value=String(f[13]);
  lastIdx=log.length-1;cur=null;persist();syncUnits();render();renderLog();showNote();}
 async function openResume(){
  if(!destReady())return warnDest();
