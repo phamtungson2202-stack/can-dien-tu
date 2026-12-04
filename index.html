@@ -285,7 +285,7 @@ function markAllUnsynced(){log.forEach(e=>{e.sy=false;e.rev++;});persist();}
 function toRow(e,st){const i=e.inf;
  return [e.id,e.d,e.t,i.staff,i.name,i.line,i.lot,i.mfg,i.spec||'',i.form,i.unit,i.per,i.std,i.tol,e.q,i.cap,f3(e.w)*1,LBL[e.res],e.note||'',e.res==='ok'?'':num(e.le),st];}
 function buildTotal(entries){const f=entries[0].inf,ok=entries.filter(e=>e.res==='ok').length,bad=entries.length-ok;
- return [entries[0].d,f.staff,f.name,f.line,f.lot,f.mfg,f.spec||'',f.per+' '+f.cap,entries.length,ok,bad,
+ return [entries[0].d,f.staff,f.name,f.line,f.lot,f.mfg,f.spec||'',f.form,f.per+' '+f.cap,entries.length,ok,bad,
   entries.reduce((a,e)=>a+num(e.q),0)+' '+f.cap,badNotes(entries).map(x=>'- '+x).join('\n')];}
 async function push(entries,status,withTotal,force){const d=curDest();
  try{const body={v:2,sheet:$('tabSel').value,rows:entries.map(e=>toRow(e,status))};
