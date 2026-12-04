@@ -19,7 +19,7 @@ select,input{width:100%;padding:10px;border:1px solid var(--line);border-radius:
 select:disabled{background:#e6eef0;color:var(--mute)}
 button{padding:10px 14px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;font-weight:700;cursor:pointer}
 button.ghost{background:transparent;color:var(--acc)}
-button.big{width:100%;padding:14px;font-size:17px}
+button.big{width:100%;min-width:0;padding:14px;font-size:17px}
 button.solid{width:100%;padding:13px;font-size:16px;background:#0a4a50;border-color:#0a4a50;color:#fff}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -139,7 +139,7 @@ th{color:var(--mute);font-weight:500}
     <tbody id="log"></tbody>
   </table></div>
   <div style="text-align:right;font-weight:700;margin-top:10px">Tổng số lượng: <span id="sQty">0</span> <span id="qUnit">túi</span></div>
-  <div class="row mt">
+  <div class="grid2 mt">
     <button class="big ghost" id="btnKeep">CÒN TIẾP</button>
     <button class="big" id="btnEnd">KẾT THÚC</button>
   </div>
