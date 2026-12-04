@@ -351,7 +351,7 @@ async function openResume(){
   openModal('Chọn lô để tiếp tục','',[{t:'Đóng',ghost:true}]);
   const body=$('modalBody');
   r.lots.forEach(l=>{const b=document.createElement('button');b.className='lot';
-   b.textContent=l.name+' · '+l.line+' · Lô '+l.lot+' ('+l.count+' dòng)';
+   b.textContent=l.name+' · '+l.line+' · Lô '+l.lot+(l.spec?' · Quy cách '+l.spec:'')+' ('+l.count+' dòng)';
    b.onclick=()=>{closeModal();restoreRows(l.rows);$('saveMsg').textContent='Đã nạp lô '+l.lot+' từ Google Sheet.';};body.appendChild(b);});
  }catch(e){openModal('Không tải được','<span class="warn">'+esc(e.message)+'</span>',[{t:'Đóng'}]);}}
 
