@@ -76,12 +76,12 @@ th{color:var(--lbl);font-weight:700}
 <section class="card">
   <h2>LƯU DỮ LIỆU</h2>
   <div class="grid2">
-    <div><label for="destSel">File Google Sheet</label><select id="destSel"></select></div>
-    <div><label for="tabSel">Sheet (tab)</label><select id="tabSel"></select></div>
+    <div><label for="destSel">Phân xưởng</label><select id="destSel"></select></div>
+    <div><label for="tabSel">Tổ</label><select id="tabSel"></select></div>
   </div>
   <div class="row" style="margin-top:8px">
-    <div><label for="devName">Tên máy cân</label><input id="devName" type="text" autocapitalize="characters" autocomplete="off" placeholder="vd. CÂN LINE 1"></div>
-    <button class="ghost" id="btnTabs">Tải lại sheet</button>
+    <div><label for="devName">Tên nhân viên</label><input id="devName" type="text" autocapitalize="characters" autocomplete="off" placeholder=""></div>
+    <button class="ghost" id="btnTabs">Tải lại</button>
   </div>
   <div id="syncMsg" class="hint"></div>
 </section>
@@ -198,8 +198,8 @@ const $=id=>document.getElementById(id);
 // ===== DANH SÁCH FILE GOOGLE SHEET (khai báo một lần ở đây, mọi máy tự có) =====
 // name: tên hiển thị trong ô chọn | url: địa chỉ Web app (Apps Script) của file đó
 const DESTINATIONS=[
- {name:'PXUV - Dữ liệu cân điện tử', url:'https://script.google.com/macros/s/AKfycbyxxar6ftvifZycFViTUgsoJggwO8611ppisFEd_b42i2i440Ga_bgmGLrXeltFbRY3/exec'},
- {name:'PXVB - Dữ liệu cân điện tử', url:'https://script.google.com/macros/s/AKfycbxYqVHY1hDmmbYVUcYrge9nd-Pm6oVEm3xgCHhVXOlfcLcA4DS7QzER17lAeVJyk1Y-/exec'}
+ {name:'PXUV', url:'https://script.google.com/macros/s/AKfycbyxxar6ftvifZycFViTUgsoJggwO8611ppisFEd_b42i2i440Ga_bgmGLrXeltFbRY3/exec'},
+ {name:'PXVB', url:'https://script.google.com/macros/s/AKfycbxyem2DlqpUfypolwXyudA-CRMGpUdEMywwE2OVAG137vkzX9nQEC7R0ao32F06IJhm/exec'}
 ];
 // =============================================================================
 
@@ -261,9 +261,9 @@ function destReady(){const d=curDest(),t=$('tabSel').value;
 function setSync(t,bad){const m=$('syncMsg');m.textContent=t;m.style.color=bad?'#b3261e':''}
 function destMsg(){const d=destReady();
  if(d){setSync('Sẽ lưu vào: '+d.name+' › '+d.sheet,false);return;}
- if(!curDest()){setSync('Chưa chọn file. Hãy chọn File và Sheet trước khi cân.',true);return;}
- if(!$('tabSel').value)setSync('Chưa chọn sheet. Hãy chọn Sheet trước khi cân.',true);}
-function warnDest(){modal('CHƯA CHỌN NƠI LƯU DỮ LIỆU','<p>Hãy chọn <b>File Google Sheet</b> và <b>Sheet (tab)</b> ở khung LƯU DỮ LIỆU trước.</p>',[{t:'Đóng'}],true)}
+ if(!curDest()){setSync('Chưa chọn phân xưởng. Hãy chọn phân xưởng và tổ trước khi cân.',true);return;}
+ if(!$('tabSel').value)setSync('Chưa chọn tổ. Hãy chọn tổ trước khi cân.',true);}
+function warnDest(){modal('CHƯA CHỌN NƠI LƯU DỮ LIỆU','<p>Hãy chọn <b>Phân xưởng</b> và <b>Tổ</b> ở khung LƯU DỮ LIỆU trước.</p>',[{t:'Đóng'}],true)}
 function qs(url,p){return url+(url.indexOf('?')<0?'?':'&')+Object.keys(p).map(k=>k+'='+encodeURIComponent(p[k])).join('&')}
 
 async function call(url,opts){
@@ -278,7 +278,7 @@ async function call(url,opts){
 
 async function loadTabs(){
  const my=++loadSeq,d=curDest(),sel=$('tabSel');
- sel.innerHTML='<option value="">— Chọn sheet —</option>';
+ sel.innerHTML='<option value="">— Chọn tổ —</option>';
  if(!d){destMsg();return;}
  if(!validUrl(d.url)){setSync('File "'+d.name+'" chưa có địa chỉ Web app hợp lệ trong code (dòng const DESTINATIONS).',true);return;}
  setSync('Đang tải danh sách sheet…',false);
@@ -292,7 +292,7 @@ async function loadTabs(){
  destMsg();if(cur!=null)render(false);}
 
 function initDest(){
- $('destSel').innerHTML='<option value="">— Chọn file —</option>'+DESTINATIONS.map((d,i)=>`<option value="${i}">${esc(d.name)}</option>`).join('');
+ $('destSel').innerHTML='<option value="">— Chọn phân xưởng —</option>'+DESTINATIONS.map((d,i)=>`<option value="${i}">${esc(d.name)}</option>`).join('');
  const i=DESTINATIONS.findIndex(d=>d.name===lsGet('can_dest'));
  if(i>=0)$('destSel').value=String(i);
  loadTabs();}
