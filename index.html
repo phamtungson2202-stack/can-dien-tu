@@ -138,7 +138,7 @@ th{color:var(--mute);font-weight:500}
   <div class="stats"><span>Tổng số <span class="uw">THÙNG</span>: <b id="sN">0</b></span><span>Đạt: <b id="sOk">0</b></span><span>Không đạt: <b id="sBad">0</b></span><span class="qty">Tổng số lượng: <span id="sQty">0</span> <span id="qUnit">túi</span></span></div>
   <div id="noteList" style="display:none"></div>
   <div class="tablewrap"><table>
-    <thead><tr><th>STT</th><th>Giờ</th><th>Số lượng</th><th>Khối lượng (Kg)</th><th>KQ</th><th>Số lượng lẻ</th><th style="text-align:left">Ghi chú</th></tr></thead>
+    <thead><tr><th>STT</th><th>Giờ</th><th>Số lượng</th><th>Khối lượng (Kg)</th><th>KQ</th><th style="text-align:left">Ghi chú</th><th>Số lượng lẻ</th></tr></thead>
     <tbody id="log"></tbody>
   </table></div>
   <div class="grid2 mt">
@@ -174,7 +174,7 @@ const CAPS={'Bột':'túi','Nước':'chai','Tiêm':'chai'};
 const LBL={ok:'ĐẠT',low:'THIẾU',high:'DƯ'},REV={'ĐẠT':'ok','THIẾU':'low','DƯ':'high'};
 let log=[],lastIdx=-1,lastKey='',lastTs=0,cur=null,port=null,reader=null,keepReading=false;
 let busy=false,again=false,loadSeq=0,locked=true,lastFail=null;const okDup={};
-const lotKey=i=>[i.lot,i.name,i.line].join('|');
+const lotKey=i=>[i.lot,i.name,i.line,i.spec||''].join('|');
 
 const pad=n=>String(n).padStart(2,'0');
 const dStr=d=>pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
@@ -211,7 +211,7 @@ function render(){const r=$('read');
  $('diff').textContent='Chuẩn '+f3(j.std)+' kg · lệch '+(j.d>0?'+':'')+f3(j.d)+' kg';}
 function renderLog(){const tb=$('log');
  if(!log.length)tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--mute)">Chưa có lần cân nào</td></tr>';
- else tb.innerHTML=log.map((e,i)=>({e,i})).reverse().map(x=>`<tr><td>${x.i+1}</td><td>${esc(x.e.t)}</td><td>${x.e.q} ${esc((x.e.inf&&x.e.inf.cap)||capWord())}</td><td>${f3(x.e.w)}</td><td class="t-${x.e.res}">${LBL[x.e.res]}</td><td>${x.e.res==='ok'||x.e.le===''?'':esc(x.e.le)}</td><td style="text-align:left">${esc(x.e.note||'')}</td></tr>`).join('');
+ else tb.innerHTML=log.map((e,i)=>({e,i})).reverse().map(x=>`<tr><td>${x.i+1}</td><td>${esc(x.e.t)}</td><td>${x.e.q} ${esc((x.e.inf&&x.e.inf.cap)||capWord())}</td><td>${f3(x.e.w)}</td><td class="t-${x.e.res}">${LBL[x.e.res]}</td><td style="text-align:left">${esc(x.e.note||'')}</td><td>${x.e.res==='ok'||x.e.le===''?'':esc(x.e.le)}</td></tr>`).join('');
  const ok=log.filter(e=>e.res==='ok').length;
  $('sN').textContent=log.length;$('sOk').textContent=ok;$('sBad').textContent=log.length-ok;
  $('sQty').textContent=log.reduce((a,e)=>a+num(e.q),0);
@@ -219,7 +219,9 @@ function renderLog(){const tb=$('log');
  const nl=badNotes(log);const nb=$('noteList');
  if(nl.length){nb.style.display='block';nb.innerHTML='<b>Ghi chú:</b><br>'+nl.map(x=>'- '+esc(x)).join('<br>');}else{nb.style.display='none';nb.innerHTML='';}
  syncUnits();}
-function badNotes(a){return a.filter(e=>e.res!=='ok'&&String(e.note||'').trim()).map(e=>String(e.note).trim());}
+function badNotes(a){return a.filter(e=>e.res!=='ok'&&(String(e.note||'').trim()||String(e.le).trim()!=='')).map(e=>{
+ const n=String(e.note||'').trim().toLowerCase()||'lẻ',le=String(e.le==null?'':e.le).trim(),c=(e.inf&&e.inf.cap)||capWord();
+ return '1 '+n+(le!==''?' '+num(le)+' '+c:'');});}
 function showNote(){const e=log[lastIdx];const b=$('noteBox');
  if(e&&e.res!=='ok'){b.style.display='block';$('note').value=e.note||'';$('le').value=e.le===''||e.le==null?'':e.le;}
  else{b.style.display='none';$('note').value='';$('le').value='';}}
@@ -281,7 +283,7 @@ function initDest(){const s=$('destSel');
 function markAllUnsynced(){log.forEach(e=>{e.sy=false;e.rev++;});persist();}
 
 function toRow(e,st){const i=e.inf;
- return [e.id,e.d,e.t,i.staff,i.name,i.line,i.lot,i.mfg,i.form,i.unit,i.per,i.std,i.tol,e.q,i.cap,f3(e.w)*1,LBL[e.res],e.res==='ok'?'':num(e.le),e.note||'',st,i.spec||''];}
+ return [e.id,e.d,e.t,i.staff,i.name,i.line,i.lot,i.mfg,i.form,i.unit,i.per,i.std,i.tol,e.q,i.cap,f3(e.w)*1,LBL[e.res],e.note||'',e.res==='ok'?'':num(e.le),st,i.spec||''];}
 function buildTotal(entries){const f=entries[0].inf,ok=entries.filter(e=>e.res==='ok').length,bad=entries.length-ok;
  return [entries[0].d,f.staff,f.name,f.line,f.lot,f.mfg,f.spec||'',f.per+' '+f.cap,entries.length,ok,bad,
   entries.reduce((a,e)=>a+num(e.q),0)+' '+f.cap,badNotes(entries).map(x=>'- '+x).join('\n')];}
@@ -306,7 +308,7 @@ function openModal(title,body,btns){$('modalTitle').textContent=title;$('modalBo
  const b=$('modalBtns');b.innerHTML='';btns.forEach(x=>{const el=document.createElement('button');el.textContent=x.t;if(x.ghost)el.className='ghost';
   el.onclick=()=>{closeModal();x.fn&&x.fn();};b.appendChild(el);});$('modal').style.display='flex';}
 function closeModal(){$('modal').style.display='none';}
-function dupAsk(i,again2,status,x){x=x||{};openModal('⚠ Trùng lô đã KẾT THÚC','Lô <b>'+esc(i.lot)+'</b> · '+esc(i.name)+' · '+esc(i.line)+' đã KẾT THÚC trước đó (đã có trong sheet TỔNG).<br>Ngày cân: '+esc(x.end)+' · NV: '+esc(x.staff)+' · '+esc(x.count)+' thùng.<br>Nếu nhập nhầm, hãy Hủy và sửa lại Số lô / Tên sản phẩm / Line hàng. Nếu vẫn lưu, dòng TỔNG cũ sẽ bị ghi đè.',
+function dupAsk(i,again2,status,x){x=x||{};openModal('⚠ Trùng lô đã KẾT THÚC','Lô <b>'+esc(i.lot)+'</b> · '+esc(i.name)+' · '+esc(i.line)+' · quy cách '+esc(i.spec||'(trống)')+' đã KẾT THÚC trước đó (đã có trong sheet TỔNG).<br>Ngày cân: '+esc(x.end)+' · NV: '+esc(x.staff)+' · '+esc(x.count)+' thùng.<br>Nếu nhập nhầm, hãy Hủy và sửa lại Tên sản phẩm / Line hàng / Số lô / Quy cách. Nếu vẫn lưu, dòng TỔNG cũ sẽ bị ghi đè.',
  [{t:'Hủy',ghost:true},{t:'Vẫn lưu (ghi đè)',fn:()=>{okDup[lotKey(i)]=1;again2();}}]);}
 function warnDest(){openModal('Chưa chọn nơi lưu','Hãy bấm <b>ĐIỀU CHỈNH</b> để chọn Phân xưởng và Tổ trước.',[{t:'Đã hiểu'}]);}
 
@@ -333,7 +335,7 @@ async function finish(status,skip,force){
 /* ---------- Tiếp tục lô đã lưu ---------- */
 function restoreRows(rows){
  log=rows.map(r=>{const w=num(r[15]),res=REV[String(r[16])]||'ok';
-  return {id:String(r[0]),d:String(r[1]),t:String(r[2]),w:w,res:res,q:num(r[13]),le:res==='ok'?'':num(r[17]),note:String(r[18]||''),
+  return {id:String(r[0]),d:String(r[1]),t:String(r[2]),w:w,res:res,q:num(r[13]),le:res==='ok'?'':num(r[18]),note:String(r[17]||''),
    inf:{staff:String(r[3]),name:String(r[4]),line:String(r[5]),lot:String(r[6]),mfg:String(r[7]),form:String(r[8]),unit:String(r[9]),per:num(r[10]),std:num(r[11]),tol:num(r[12]),cap:String(r[14]||'túi'),spec:String(r[20]||'')},sy:true,rev:0};});
  const f=rows[0];$('pName').value=f[4];$('pLine').value=f[5];$('pLot').value=f[6];$('pMfg').value=f[7];
  setSel('pForm',f[8]);fillSpec(String(f[20]||''));setSel('pUnit',f[9]);
