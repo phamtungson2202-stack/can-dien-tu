@@ -357,7 +357,7 @@ function showFail(status,err){openModal('Lưu thất bại','<span class="warn">
 async function finish(status,skip,force){
  if(!destReady())return warnDest();
  if(!log.length){$('saveMsg').textContent='Chưa có dữ liệu để lưu.';return;}
- if(!skip&&!(num($('std').value)>0))return warnStd();
+ if(!(num($('std').value)>0))return warnStd();
  if(!skip){const msg=status==='KẾT THÚC'?'KẾT THÚC lô: lưu toàn bộ dữ liệu, ghi 1 dòng vào sheet TỔNG và làm trống bảng cân (các ô thông tin được giữ lại, trừ Khối lượng chuẩn).':'CÒN TIẾP: lưu toàn bộ dữ liệu lên Google Sheet và làm trống bảng cân (các ô thông tin được giữ lại, trừ Khối lượng chuẩn).';
   return openModal(status,esc(msg),[{t:'Đồng ý',fn:()=>finish(status,true)},{t:'Hủy',ghost:true}]);}
  $('saveMsg').textContent='Đang lưu...';$('btnKeep').disabled=$('btnEnd').disabled=true;
@@ -400,7 +400,7 @@ $('tabSel').onchange=()=>{const d=curDest();if(d)try{localStorage.setItem('can_t
  setSync($('tabSel').value?'Đang lưu vào: '+d.name+' / '+$('tabSel').value:'Hãy chọn tổ.',!$('tabSel').value);
  if(log.length)markAllUnsynced();autoSync();};
 $('btnTabs').onclick=loadTabs;
-$('btnResume').onclick=openResume;$('btnKeep').onclick=()=>finish('CÒN TIẾP');$('btnEnd').onclick=()=>finish('KẾT THÚC');
+$('btnResume').onclick=openResume;$('btnKeep').onclick=()=>finish('CÒN TIẾP',true);$('btnEnd').onclick=()=>finish('KẾT THÚC',true);
 $('conn').onclick=connect;$('disc').onclick=disconnect;
 $('useManual').onclick=()=>{const v=parseFloat($('manual').value);if(isFinite(v))addEntry(v);};
 UPPER.forEach(k=>$(k).addEventListener('input',()=>{const s=$(k).selectionStart;$(k).value=$(k).value.toUpperCase();try{$(k).setSelectionRange(s,s);}catch(e){}persist();}));
