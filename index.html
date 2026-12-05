@@ -44,6 +44,10 @@ th{color:var(--mute);font-weight:500}
 .t-ok{color:var(--ok)}.t-low{color:var(--low)}.t-high{color:var(--high)}
 .stats{display:flex;gap:16px;font-size:14px;color:var(--mute);margin-bottom:8px;flex-wrap:wrap}
 .stats b{color:var(--ink)}
+.nsxlot{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.nsxlot>div{min-width:0}.nsx input{font-size:14px;padding:10px 6px}
+.lotbox{display:flex;gap:4px;align-items:center}.lotbox input,.lotpre{flex:1 1 0;width:0;min-width:0;height:42px;box-sizing:border-box;text-align:center;font-weight:700;font-size:15px;padding:0}
+.lotpre{flex-grow:1.5}#lotL{flex-grow:.5}.lotpre{display:flex;align-items:center;justify-content:center;background:#e6eef0;border:1px solid var(--line);border-radius:8px}
+.stp{flex:0 0 auto;display:flex;flex-direction:column;gap:2px}.stp button{width:26px;height:20px;padding:0;font-size:10px;line-height:1;border-radius:6px}
 .sfx{position:relative}.sfx input{padding-right:54px}.sfx .cap{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none;font-size:14px}
 .stats .qty{margin-left:auto;color:var(--ink);font-weight:700}
 #noteList{font-size:14px;color:var(--ink);margin-bottom:8px}
@@ -81,12 +85,15 @@ th{color:var(--mute);font-weight:500}
   <h2>Thông tin lô hàng</h2>
   <div class="grid2">
     <div><label for="pName">Tên sản phẩm</label><input id="pName" placeholder="FLOSAL D"></div>
-    <div><label for="pLine">Line hàng</label><input id="pLine" placeholder="UY-01"></div>
+    <div><label for="pLine">Line hàng</label><input id="pLine" list="lineList" placeholder="Chọn hoặc nhập" autocomplete="off">
+      <datalist id="lineList"><option value="UC-01"><option value="UT-01"><option value="UY-01"><option value="UV-NL"><option value="UY-NL"><option value="VC-01"><option value="VT-01"><option value="VY-01"><option value="VB-NL"><option value="VY-NL"></datalist></div>
   </div>
-  <div class="grid2 mt">
-    <div><label for="pLot">Số lô</label><input id="pLot" placeholder="2611M01"></div>
-    <div><label for="pMfg">NSX (ngày sản xuất)</label><input id="pMfg" placeholder="dd/mm/yyyy"></div>
+  <div class="nsxlot mt">
+    <div class="nsx"><label for="pMfg">NSX (ngày sản xuất)</label><input id="pMfg" type="date"></div>
+    <div><label for="lotN">Số lô</label>
+      <div class="lotbox"><span class="lotpre" id="lotPre">----</span><input id="lotL" maxlength="1" value="M" aria-label="Ký hiệu"><input id="lotN" inputmode="numeric" maxlength="2" placeholder="01" aria-label="Số thứ tự lô"><span class="stp"><button type="button" class="ghost" id="lotPlus" aria-label="Tăng">▲</button><button type="button" class="ghost" id="lotMinus" aria-label="Giảm">▼</button></span></div></div>
   </div>
+  <input id="pLot" type="hidden"><div class="hint">Số lô = NSX (năm + tháng) + ký hiệu + 2 số cuối, ví dụ 2612M01. Bấm ▲ ▼ để tăng giảm 2 số cuối.</div>
   <div class="grid2 mt">
     <div><label for="pForm">Dạng bào chế</label>
       <select id="pForm"><option>Bột</option><option>Nước</option><option>Tiêm</option></select></div>
@@ -146,7 +153,7 @@ th{color:var(--mute);font-weight:500}
     <button class="big" id="btnEnd">KẾT THÚC</button>
   </div>
   <div class="msg" id="saveMsg"></div>
-  <div class="hint">CÒN TIẾP / KẾT THÚC: gửi toàn bộ dữ liệu lên Google Sheet rồi làm trống bảng cân. Các ô thông tin lô hàng được giữ nguyên.</div>
+  <div class="hint">CÒN TIẾP / KẾT THÚC: gửi toàn bộ dữ liệu lên Google Sheet rồi làm trống bảng cân. Các ô thông tin lô hàng được giữ nguyên, riêng Khối lượng chuẩn được xóa để nhập lại.</div>
   <div class="row mt">
     <button class="ghost" id="copy">Sao chép CSV</button>
     <button class="ghost" id="clear">Xóa bảng</button>
@@ -167,9 +174,9 @@ const DESTINATIONS=[
 ];
 /* ================================================================ */
 const $=id=>document.getElementById(id);
-const FIELDS=['pName','pLine','pLot','pMfg','pForm','pSpec','pUnit','pPer','std','tol','devName'];
+const FIELDS=['pName','pLine','pLot','lotL','lotN','pMfg','pForm','pSpec','pUnit','pPer','std','tol','devName'];
 const SPECS={'Bột':['10g','50g','100g','250g','500g','1kg','3kg','5kg','10kg','20kg','25kg'],'Nước':['5ml','10ml','20ml','50ml','100ml','250ml','500ml','1L','5L','10L','20L','25L'],'Tiêm':['5ml','10ml','20ml','50ml','100ml','250ml']};
-const UPPER=['pName','pLine','pLot'];
+const UPPER=['pName','pLine'];
 const CAPS={'Bột':'túi','Nước':'chai','Tiêm':'chai'};
 const LBL={ok:'ĐẠT',low:'THIẾU',high:'DƯ'},REV={'ĐẠT':'ok','THIẾU':'low','DƯ':'high'};
 let log=[],lastIdx=-1,lastKey='',lastTs=0,cur=null,port=null,reader=null,keepReading=false;
@@ -188,12 +195,18 @@ const capWord=()=>CAPS[$('pForm').value]||'túi';
 /* ---------- lưu nhớ trên máy ---------- */
 function fillSpec(keep){const l=SPECS[$('pForm').value]||[];$('pSpec').innerHTML='<option value="">— Chọn —</option>'+l.map(x=>`<option>${x}</option>`).join('');if(keep&&l.includes(keep))$('pSpec').value=keep;}
 function setSel(id,v){const u=String(v==null?'':v).toUpperCase();const o=[...$(id).options].find(x=>x.value.toUpperCase()===u);if(o)$(id).value=o.value;}
+const isoToVn=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?m[3]+'/'+m[2]+'/'+m[1]:(v||'');};
+const vnToIso=v=>{const t=String(v||'').trim(),m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);return m?m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]):(/^\d{4}-\d{2}-\d{2}$/.test(t)?t:'');};
+function lotPrefix(){const m=/^(\d{4})-(\d{2})-/.exec($('pMfg').value);return m?m[1].slice(2)+m[2]:'';}
+function composeLot(){const p=lotPrefix(),n=$('lotN').value,l=$('lotL').value;$('lotPre').textContent=p||'----';$('pLot').value=(p&&l&&n)?p+l+n:'';}
+function lotStep(d){let n=(parseInt($('lotN').value,10)||0)+d;if(n>99)n=1;if(n<1)n=99;$('lotN').value=pad(n);composeLot();persist();}
 function persist(){try{localStorage.setItem('can_log3',JSON.stringify(log));
  FIELDS.forEach(k=>localStorage.setItem('can_'+k,$(k).value));}catch(e){}}
 function load(){try{FIELDS.forEach(k=>{const v=localStorage.getItem('can_'+k);if(v!=null)$(k).value=v;});
  const l=JSON.parse(localStorage.getItem('can_log3')||'null');if(Array.isArray(l))log=l;}catch(e){}
  let sp='';try{sp=localStorage.getItem('can_pSpec')||'';}catch(e){}
  if(!$('pForm').value)$('pForm').value='Bột';fillSpec(sp);
+ $('pMfg').value=vnToIso($('pMfg').value);if(!$('lotL').value)$('lotL').value='M';if(!$('lotN').value)$('lotN').value='01';composeLot();
  if(!$('pForm').value)$('pForm').value='Bột';if(!$('pUnit').value)$('pUnit').value='THÙNG';if(!$('tol').value)$('tol').value='30';
  lastIdx=log.length-1;}
 function syncUnits(){const u=$('pUnit').value;$('lbPer').textContent='Số lượng trên 1 ('+u+')';$('perCap').textContent=capWord();$('leCap').textContent=capWord();
@@ -202,7 +215,7 @@ function syncUnits(){const u=$('pUnit').value;$('lbPer').textContent='Số lư�
 /* ---------- đánh giá ---------- */
 function judge(w){const std=num($('std').value),tol=Math.abs(num($('tol').value))/1000,d=w-std;
  return {std,d,res:Math.abs(d)<=tol+1e-9?'ok':(d<0?'low':'high')};}
-function info(){return {name:$('pName').value.trim(),line:$('pLine').value.trim(),lot:$('pLot').value.trim(),mfg:$('pMfg').value.trim(),
+function info(){return {name:$('pName').value.trim(),line:$('pLine').value.trim(),lot:$('pLot').value.trim(),mfg:isoToVn($('pMfg').value),
  form:$('pForm').value,spec:$('pSpec').value,unit:$('pUnit').value,per:num($('pPer').value),std:num($('std').value),tol:num($('tol').value),staff:$('devName').value.trim(),cap:capWord()};}
 
 function render(){const r=$('read');
@@ -227,7 +240,21 @@ function showNote(){const e=log[lastIdx];const b=$('noteBox');
  else{b.style.display='none';$('note').value='';$('le').value='';}}
 
 /* ---------- thêm 1 lần cân ---------- */
+let confirming=false,waitStd=false,pendW=0,pendQ=[];
+function flushQ(){pendQ.splice(0).forEach(doAdd);}
+function warnStd(){openModal('⚠ Chưa có khối lượng chuẩn','Ô <b>Khối lượng chuẩn (kg)</b> đang trống. Hãy nhập khối lượng chuẩn rồi bấm Enter hoặc chạm ra ngoài ô; các lần cân đang chờ sẽ được ghi ngay sau đó.',[{t:'Nhập ngay',fn:()=>$('std').focus()}]);}
 function addEntry(w){if(!isFinite(w)||w<=0)return;
+ if(confirming||waitStd){pendQ.push(w);if(waitStd&&$('modal').style.display!=='flex')warnStd();return;}
+ if(log.length===0){askStd(w);return;}
+ if(!(num($('std').value)>0)){pendQ.push(w);waitStd=true;warnStd();return;}
+ doAdd(w);}
+function askStd(w){confirming=true;const has=num($('std').value)>0;
+ openModal('Lấy làm khối lượng chuẩn?','Kết quả cân đầu tiên: <b>'+f3(w)+' kg</b>.<br>Bạn có muốn lấy số này làm <b>Khối lượng chuẩn</b> không?<br><span style="color:var(--mute);font-size:14px">'+(has?'Chuẩn hiện tại: '+f3(num($('std').value))+' kg. Chọn "Không" để giữ chuẩn này.':'Chọn "Không" để tự nhập tay khối lượng chuẩn.')+'</span>',
+ [{t:'Không',ghost:true,fn:()=>{confirming=false;
+   if(has){doAdd(w);flushQ();}
+   else{waitStd=true;pendW=w;$('saveMsg').textContent='Hãy nhập Khối lượng chuẩn (kg) rồi bấm Enter hoặc chạm ra ngoài ô. Lần cân đầu ('+f3(w)+' kg) sẽ được ghi ngay sau đó.';$('std').focus();}}},
+  {t:'Có, lấy làm chuẩn',fn:()=>{confirming=false;$('std').value=f3(w);persist();doAdd(w);flushQ();}}]);}
+function doAdd(w){if(!isFinite(w)||w<=0)return;
  const now=Date.now(),key=f3(w);if(key===lastKey&&now-lastTs<1000)return;lastKey=key;lastTs=now;
  cur=w;const j=judge(w),inf=info(),d=new Date();
  log.push({id:now.toString(36)+Math.random().toString(36).slice(2,6),d:dStr(d),t:tStr(d),w:w,res:j.res,
@@ -313,8 +340,8 @@ function dupAsk(i,again2,status,x){x=x||{};openModal('⚠ Trùng lô đã KẾT 
 function warnDest(){openModal('Chưa chọn nơi lưu','Hãy bấm <b>ĐIỀU CHỈNH</b> để chọn Phân xưởng và Tổ trước.',[{t:'Đã hiểu'}]);}
 
 /* ---------- CÒN TIẾP / KẾT THÚC ---------- */
-function clearAll(){ /* chỉ làm trống bảng cân; GIỮ các ô thông tin lô hàng */
- log=[];lastIdx=-1;lastKey='';cur=null;
+function clearAll(){ /* làm trống bảng cân và Khối lượng chuẩn; GIỮ các ô thông tin lô hàng còn lại */
+ log=[];lastIdx=-1;lastKey='';cur=null;pendW=0;$('std').value='';waitStd=false;pendQ=[];
  $('note').value='';$('le').value='';$('manual').value='';$('noteBox').style.display='none';
  persist();renderLog();render();}
 function showFail(status,err){openModal('Lưu thất bại','<span class="warn">'+esc(err)+'</span><br>Dữ liệu vẫn còn trên máy, chưa bị xóa.',
@@ -322,13 +349,14 @@ function showFail(status,err){openModal('Lưu thất bại','<span class="warn">
 async function finish(status,skip,force){
  if(!destReady())return warnDest();
  if(!log.length){$('saveMsg').textContent='Chưa có dữ liệu để lưu.';return;}
- if(!skip){const msg=status==='KẾT THÚC'?'KẾT THÚC lô: lưu toàn bộ dữ liệu, ghi 1 dòng vào sheet TỔNG và làm trống bảng cân (các ô thông tin được giữ lại).':'CÒN TIẾP: lưu toàn bộ dữ liệu lên Google Sheet và làm trống bảng cân (các ô thông tin được giữ lại).';
+ if(!skip&&!(num($('std').value)>0))return warnStd();
+ if(!skip){const msg=status==='KẾT THÚC'?'KẾT THÚC lô: lưu toàn bộ dữ liệu, ghi 1 dòng vào sheet TỔNG và làm trống bảng cân (các ô thông tin được giữ lại, trừ Khối lượng chuẩn).':'CÒN TIẾP: lưu toàn bộ dữ liệu lên Google Sheet và làm trống bảng cân (các ô thông tin được giữ lại, trừ Khối lượng chuẩn).';
   return openModal(status,esc(msg),[{t:'Đồng ý',fn:()=>finish(status,true)},{t:'Hủy',ghost:true}]);}
  $('saveMsg').textContent='Đang lưu...';$('btnKeep').disabled=$('btnEnd').disabled=true;
  while(busy)await sleep(100);
  const snap=log.slice(),r=await push(snap,status,status==='KẾT THÚC',force);
  $('btnKeep').disabled=$('btnEnd').disabled=false;
- if(r.ok){clearAll();$('saveMsg').textContent='Đã lưu '+snap.length+' dòng ('+status+'). Bảng cân đã làm trống, thông tin lô hàng được giữ nguyên.';}
+ if(r.ok){clearAll();$('saveMsg').textContent='Đã lưu '+snap.length+' dòng ('+status+'). Bảng cân đã làm trống, thông tin lô hàng được giữ nguyên (Khối lượng chuẩn đã xóa).';}
  else if(r.dup){$('saveMsg').textContent='Chưa lưu: lô đã KẾT THÚC trước đó.';dupAsk(snap[0].inf,()=>finish(status,true),null,r.info);}
  else{$('saveMsg').textContent='';showFail(status,r.error);}}
 
@@ -337,7 +365,7 @@ function restoreRows(rows){
  log=rows.map(r=>{const w=num(r[16]),res=REV[String(r[17])]||'ok';
   return {id:String(r[0]),d:String(r[1]),t:String(r[2]),w:w,res:res,q:num(r[14]),le:res==='ok'?'':num(r[19]),note:String(r[18]||''),
    inf:{staff:String(r[3]),name:String(r[4]),line:String(r[5]),lot:String(r[6]),mfg:String(r[7]),spec:String(r[8]||''),form:String(r[9]),unit:String(r[10]),per:num(r[11]),std:num(r[12]),tol:num(r[13]),cap:String(r[15]||'túi')},sy:true,rev:0};});
- const f=rows[0];$('pName').value=f[4];$('pLine').value=f[5];$('pLot').value=f[6];$('pMfg').value=f[7];
+ const f=rows[0];$('pName').value=f[4];$('pLine').value=f[5];$('pMfg').value=vnToIso(f[7]);{const m=/^\d{4}([A-Za-z])(\d{2})$/.exec(String(f[6]));if(m){$('lotL').value=m[1].toUpperCase();$('lotN').value=m[2];}composeLot();$('pLot').value=String(f[6]);}
  setSel('pForm',f[9]);fillSpec(String(f[8]||''));setSel('pUnit',f[10]);
  $('pPer').value=f[11];$('std').value=f[12];if([...$('tol').options].some(o=>o.value===String(f[13])))$('tol').value=String(f[13]);
  lastIdx=log.length-1;cur=null;persist();syncUnits();render();renderLog();showNote();}
@@ -367,10 +395,17 @@ $('btnResume').onclick=openResume;$('btnKeep').onclick=()=>finish('CÒN TIẾP')
 $('conn').onclick=connect;$('disc').onclick=disconnect;
 $('useManual').onclick=()=>{const v=parseFloat($('manual').value);if(isFinite(v))addEntry(v);};
 UPPER.forEach(k=>$(k).addEventListener('input',()=>{const s=$(k).selectionStart;$(k).value=$(k).value.toUpperCase();try{$(k).setSelectionRange(s,s);}catch(e){}persist();}));
-['pMfg','pPer','devName'].forEach(k=>$(k).addEventListener('input',persist));
+['pPer','devName'].forEach(k=>$(k).addEventListener('input',persist));
+['input','change'].forEach(ev=>$('pMfg').addEventListener(ev,()=>{composeLot();persist();}));
+$('lotL').addEventListener('input',()=>{$('lotL').value=$('lotL').value.toUpperCase().replace(/[^A-Z]/g,'').slice(-1);composeLot();persist();});
+$('lotN').addEventListener('input',()=>{$('lotN').value=$('lotN').value.replace(/\D/g,'').slice(0,2);composeLot();persist();});
+$('lotN').addEventListener('blur',()=>{if($('lotN').value)$('lotN').value=pad(parseInt($('lotN').value,10)||1);composeLot();persist();});
+$('lotN').addEventListener('focus',()=>$('lotN').select());
+$('lotMinus').onclick=()=>lotStep(-1);$('lotPlus').onclick=()=>lotStep(1);
 $('pForm').onchange=()=>{fillSpec($('pSpec').value);syncUnits();persist();renderLog();};
 ['pUnit','pSpec'].forEach(k=>$(k).onchange=()=>{syncUnits();persist();});
 ['std','tol'].forEach(k=>{$(k).addEventListener('input',()=>{persist();render();});$(k).addEventListener('change',()=>{persist();render();});});
+$('std').addEventListener('change',()=>{if(waitStd&&num($('std').value)>0){waitStd=false;$('saveMsg').textContent='';const w0=pendW;pendW=0;doAdd(w0);flushQ();}});
 $('note').oninput=editNote;$('le').oninput=editNote;
 $('clear').onclick=()=>openModal('Xóa bảng','Xóa toàn bộ bảng cân trên máy này (không xóa dữ liệu đã lưu trên Google Sheet)?',[{t:'Xóa',fn:clearAll},{t:'Hủy',ghost:true}]);
 $('copy').onclick=async()=>{const csv='STT,Giờ,Số lượng,Khối lượng (Kg),Kết quả\n'+log.map((e,i)=>[i+1,e.t,e.q,f3(e.w),LBL[e.res]].join(',')).join('\n');
