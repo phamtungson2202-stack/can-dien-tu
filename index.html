@@ -292,6 +292,14 @@ async function disconnect(){keepReading=false;try{if(reader)await reader.cancel(
 function curDest(){return DESTINATIONS.find(d=>d.name===$('destSel').value)||null;}
 function destReady(){return !!(curDest()&&$('tabSel').value);}
 function setSync(t,bad){const m=$('syncMsg');m.textContent=t;m.className='msg'+(bad?' warn':'');}
+const getPin=()=>{try{return localStorage.getItem('can_pin')||'';}catch(e){return '';}};
+let pinOpen=false;
+function askPin(retry,msg){if(pinOpen&&$('pinIn')&&$('modal').style.display==='flex')return;pinOpen=true;
+ openModal('Nhập mã PIN','Nhập <b>mã PIN</b> do quản lý cấp để kết nối Google Sheet. Máy sẽ nhớ mã này.'+(msg?'<br><span class="warn">'+esc(msg)+'</span>':'')+'<input id="pinIn" type="password" autocomplete="off" style="margin-top:10px" placeholder="Mã PIN">',
+ [{t:'Xác nhận',fn:()=>{pinOpen=false;try{localStorage.setItem('can_pin',($('pinIn').value||'').trim());}catch(e){}retry&&retry();}},
+  {t:'Hủy',ghost:true,fn:()=>{pinOpen=false;}}]);
+ const i=$('pinIn');if(i){i.addEventListener('keydown',ev=>{if(ev.key==='Enter'){const b=$('modalBtns').firstChild;b&&b.click();}});setTimeout(()=>i.focus(),50);}}
+function post(url,obj){obj.v=2;obj.pin=getPin();return call(url,{method:'POST',body:JSON.stringify(obj)});}
 async function call(url,opts){const r=await fetch(url,opts);const t=await r.text();
  try{return JSON.parse(t);}catch(e){throw new Error('Phản hồi không hợp lệ (kiểm tra link /exec)');}}
 function setLocked(b){locked=b;$('destSel').disabled=b;$('tabSel').disabled=b;$('btnTabs').disabled=b;
@@ -300,7 +308,8 @@ async function loadTabs(){const d=curDest(),seq=++loadSeq,sel=$('tabSel');
  sel.innerHTML='<option value="">— Chọn tổ —</option>';
  if(!d){setSync('Bấm ĐIỀU CHỈNH để chọn phân xưởng và tổ.');return;}
  setSync('Đang tải danh sách tổ...');
- try{const r=await call(d.url+'?action=sheets');if(seq!==loadSeq)return;
+ try{const r=await post(d.url,{action:'sheets'});if(seq!==loadSeq)return;
+  if(r.pin){setSync('Cần nhập mã PIN để kết nối Google Sheet.',true);askPin(loadTabs,getPin()?r.error:'');return;}
   if(!r.ok)throw new Error(r.error||'Lỗi');
   sel.innerHTML='<option value="">— Chọn tổ —</option>'+r.sheets.map(s=>`<option>${esc(s)}</option>`).join('');
   let sv='';try{sv=localStorage.getItem('can_tab::'+d.name)||'';}catch(e){}
@@ -322,13 +331,13 @@ function buildTotal(entries){const f=entries[0].inf,ok=entries.filter(e=>e.res==
  return [entries[0].d,f.staff,f.name,f.line,f.lot,f.mfg,f.spec||'',f.form,f.per+' '+f.cap,entries.length,ok,bad,
   entries.reduce((a,e)=>a+num(e.q),0)+' '+f.cap,badNotes(entries).map(x=>'- '+x).join('\n')];}
 async function push(entries,status,withTotal,force){const d=curDest();
- try{const body={v:2,sheet:$('tabSel').value,rows:entries.map(e=>toRow(e,status))};
+ try{const body={sheet:$('tabSel').value,rows:entries.map(e=>toRow(e,status))};
   if(entries.length&&okDup[lotKey(entries[0].inf)])body.force=true;
   if(withTotal||(log.length&&entries.indexOf(log[0])>=0))body.chk=true;
   if(status!=='ĐANG CÂN')body.full=true;
   if(withTotal&&entries.length){body.total=buildTotal(entries);if(force)body.force=true;}
-  const r=await call(d.url,{method:'POST',body:JSON.stringify(body)});
-  return r.ok?{ok:true}:{ok:false,dup:!!r.dup,info:r.info,error:r.error||'Lỗi không rõ'};}
+  const r=await post(d.url,body);
+  return r.ok?{ok:true}:{ok:false,dup:!!r.dup,pin:!!r.pin,info:r.info,error:r.error||'Lỗi không rõ'};}
  catch(e){return {ok:false,error:e.message||String(e)};}}
 let syncDelay=2000,syncTimer=0;
 /* gom các lần cân trong vài giây thành 1 lượt gửi (mỗi máy lệch nhau ngẫu nhiên) để nhiều máy không dồn cùng lúc */
@@ -337,6 +346,7 @@ async function runSync(){if(busy){again=true;return;}busy=true;
  try{do{again=false;const pend=log.filter(e=>!e.sy);if(!pend.length)break;const revs=pend.map(e=>e.rev);
   const r=await push(pend,'ĐANG CÂN',false);
   if(r.ok){pend.forEach((e,i)=>{if(e.rev===revs[i])e.sy=true;});persist();setSync('Đã tự lưu '+log.filter(e=>e.sy).length+'/'+log.length+' dòng lên '+$('destSel').value+' / '+$('tabSel').value);showToast('✓ Đã lưu lên Google Sheet');}
+  else if(r.pin){setSync('Cần nhập mã PIN, chưa lưu (dữ liệu vẫn giữ trên máy)',true);askPin(()=>runSync(),getPin()?r.error:'');break;}
   else if(r.dup){setSync('⚠ Lô đã KẾT THÚC trước đó, chưa lưu.',true);dupAsk(pend[0].inf,()=>runSync(),null,r.info);break;}
   else{setSync('Chưa lưu được lên Google Sheet: '+r.error+' (dữ liệu vẫn giữ trên máy)',true);break;}
  }while(again);}finally{busy=false;}}
@@ -370,6 +380,7 @@ async function finish(status,skip,force){
  $('btnKeep').disabled=$('btnEnd').disabled=false;
  if(r.ok){const px=$('destSel').value,tb=$('tabSel').value;clearAll();$('saveMsg').textContent='Đã lưu '+snap.length+' dòng ('+status+'). Bảng cân đã làm trống, thông tin lô hàng được giữ nguyên (Khối lượng chuẩn đã xóa).';
   openModal('✓ Đã lưu thành công','Đã lưu <b>'+snap.length+' dòng</b> ('+esc(status)+') lên Google Sheet: <b>'+esc(px)+' / '+esc(tb)+'</b>.'+(status==='KẾT THÚC'?'<br>Đã ghi 1 dòng vào sheet TỔNG.':'')+'<br>Bảng cân đã làm trống.',[{t:'Đóng'}]);}
+ else if(r.pin){$('saveMsg').textContent='';askPin(()=>finish(status,true),getPin()?r.error:'');}
  else if(r.dup){$('saveMsg').textContent='Chưa lưu: lô đã KẾT THÚC trước đó.';dupAsk(snap[0].inf,()=>finish(status,true),null,r.info);}
  else{$('saveMsg').textContent='';showFail(status,r.error);}}
 
@@ -386,7 +397,8 @@ async function openResume(){
  if(!destReady())return warnDest();
  if(log.length)return openModal('Bảng đang có dữ liệu','Hãy bấm CÒN TIẾP hoặc KẾT THÚC để lưu và làm trống bảng trước khi mở lô cũ.',[{t:'Đã hiểu'}]);
  openModal('Tiếp tục lô đã lưu','Đang tải danh sách lô...',[{t:'Đóng',ghost:true}]);
- try{const r=await call(curDest().url+'?action=lots&sheet='+encodeURIComponent($('tabSel').value));
+ try{const r=await post(curDest().url,{action:'lots',sheet:$('tabSel').value});
+  if(r.pin){openModal('Tiếp tục lô đã lưu','Cần nhập mã PIN.',[{t:'Đóng',ghost:true}]);askPin(openResume,getPin()?r.error:'');return;}
   if(!r.ok)throw new Error(r.error);
   if(!r.lots.length)return openModal('Tiếp tục lô đã lưu','Không có lô nào ở trạng thái CÒN TIẾP trong tổ này.',[{t:'Đóng'}]);
   openModal('Chọn lô để tiếp tục','',[{t:'Đóng',ghost:true}]);
