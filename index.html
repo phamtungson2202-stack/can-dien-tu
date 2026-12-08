@@ -324,11 +324,15 @@ function buildTotal(entries){const f=entries[0].inf,ok=entries.filter(e=>e.res==
 async function push(entries,status,withTotal,force){const d=curDest();
  try{const body={v:2,sheet:$('tabSel').value,rows:entries.map(e=>toRow(e,status))};
   if(entries.length&&okDup[lotKey(entries[0].inf)])body.force=true;
+  if(withTotal||(log.length&&entries.indexOf(log[0])>=0))body.chk=true;
+  if(status!=='ĐANG CÂN')body.full=true;
   if(withTotal&&entries.length){body.total=buildTotal(entries);if(force)body.force=true;}
   const r=await call(d.url,{method:'POST',body:JSON.stringify(body)});
   return r.ok?{ok:true}:{ok:false,dup:!!r.dup,info:r.info,error:r.error||'Lỗi không rõ'};}
  catch(e){return {ok:false,error:e.message||String(e)};}}
-function autoSync(){if(destReady())runSync();}
+let syncDelay=2000,syncTimer=0;
+/* gom các lần cân trong vài giây thành 1 lượt gửi (mỗi máy lệch nhau ngẫu nhiên) để nhiều máy không dồn cùng lúc */
+function autoSync(){if(!destReady()||syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=0;runSync();},syncDelay>0?syncDelay+Math.random()*3000:0);}
 async function runSync(){if(busy){again=true;return;}busy=true;
  try{do{again=false;const pend=log.filter(e=>!e.sy);if(!pend.length)break;const revs=pend.map(e=>e.rev);
   const r=await push(pend,'ĐANG CÂN',false);
