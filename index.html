@@ -56,6 +56,14 @@ th{color:var(--mute);font-weight:500}
 .msg{font-size:14px;color:var(--mute);margin-top:8px;min-height:18px}
 .warn{color:var(--high);font-weight:700}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#16794a;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;font-size:15px;z-index:8;display:none;max-width:90vw;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#alarm{display:none;position:fixed;inset:0;background:rgba(120,0,0,.6);align-items:center;justify-content:center;padding:16px;z-index:10}
+#alarmBox{background:#fff;border:4px solid var(--high);border-radius:12px;padding:18px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
+#alarmBox.low{border-color:var(--low)}
+#alarmTitle{font:700 26px Roboto,sans-serif;color:var(--high);text-align:center}
+#alarmBox.low #alarmTitle{color:var(--low)}
+#alarmW{font:700 44px/1.1 Roboto,sans-serif;text-align:center;margin:6px 0;font-variant-numeric:tabular-nums}
+#alarmInfo{text-align:center;color:var(--mute);font-size:15px}
+#alarmBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}#alarmBtns button{min-width:0;padding:14px 8px;font-size:16px}
 #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:16px;z-index:9}
 #modalBox{background:#fff;border-radius:12px;padding:18px;max-width:440px;width:100%;max-height:85vh;overflow:auto}
 #modalTitle{font-weight:700;font-size:18px;margin-bottom:8px}
@@ -126,7 +134,7 @@ th{color:var(--mute);font-weight:500}
   <div id="noteBox" style="display:none" class="mt">
     <div class="grid2">
       <div><label for="note">Ghi chú (không đạt)</label><input id="note" placeholder="Lý do"></div>
-      <div><label for="le">Số lượng lẻ</label><div class="sfx"><input id="le" type="number" inputmode="decimal" min="0" step="any"><span class="cap" id="leCap">túi</span></div></div>
+      <div><label for="le">Số lượng</label><div class="sfx"><input id="le" type="number" inputmode="decimal" min="0" step="any"><span class="cap" id="leCap">túi</span></div></div>
     </div>
   </div>
   <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">Chưa kết nối cân</span></div>
@@ -168,6 +176,15 @@ th{color:var(--mute);font-weight:500}
 </main>
 
 <div id="toast" role="status"></div>
+<div id="alarm" role="alertdialog" aria-labelledby="alarmTitle"><div id="alarmBox">
+  <div id="alarmTitle"></div><div id="alarmW"></div><div id="alarmInfo"></div>
+  <div id="alarmStep2" style="display:none" class="mt">
+    <div><label for="aNote">Nguyên nhân</label><select id="aNote"><option value="">— Chọn nguyên nhân —</option><option>Thùng lẻ</option><option>Lệch khối lượng bao bì</option></select></div>
+    <div class="mt"><label for="aLe" id="aLeLbl">Số lượng</label><div class="sfx"><input id="aLe" type="number" inputmode="decimal" min="0" step="any"><span class="cap" id="aLeCap">túi</span></div></div>
+    <div class="msg warn" id="aErr"></div>
+  </div>
+  <div id="alarmBtns"></div>
+</div></div>
 <div id="modal"><div id="modalBox"><div id="modalTitle"></div><div id="modalBody"></div><div id="modalBtns"></div></div></div>
 
 <script>
@@ -248,10 +265,41 @@ function showNote(){const e=log[lastIdx];const b=$('noteBox');
 
 /* ---------- thêm 1 lần cân ---------- */
 let confirming=false,waitStd=false,pendW=0,pendQ=[];
-function flushQ(){pendQ.splice(0).forEach(doAdd);}
+let badOpen=false,badW=0,beepT=0,actx=null;
+function flushQ(){while(pendQ.length&&!badOpen&&!confirming&&!waitStd)doAdd(pendQ.shift());}
+/* ---------- cảnh báo DƯ / THIẾU có tiếng kêu ---------- */
+function audioOn(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}}
+function beep(){try{audioOn();if(!actx)return;const t=actx.currentTime;
+ [0,0.25,0.5].forEach(s=>{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=s===0.25?660:880;
+  g.gain.setValueAtTime(0.0001,t+s);g.gain.exponentialRampToValueAtTime(0.5,t+s+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+s+0.2);
+  o.connect(g);g.connect(actx.destination);o.start(t+s);o.stop(t+s+0.22);});}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}
+function stopBeep(){clearInterval(beepT);beepT=0;}
+function alarmBtns(list){const b=$('alarmBtns');b.innerHTML='';list.forEach(x=>{const el=document.createElement('button');el.textContent=x.t;if(x.ghost)el.className='ghost';el.onclick=x.fn;b.appendChild(el);});}
+function showAlarm(w){badOpen=true;badW=w;const j=judge(w);
+ $('alarmBox').className=j.res==='low'?'low':'';
+ $('alarmTitle').textContent='⚠ '+LBL[j.res]+' — KHÔNG ĐẠT';
+ $('alarmW').textContent=f3(w)+' kg';
+ $('alarmInfo').innerHTML='Chuẩn '+f3(j.std)+' kg · lệch <b>'+(j.d>0?'+':'')+f3(j.d)+' kg</b> ('+(j.d>0?'+':'')+Math.round(j.d*1000)+' g)<br>Sai số cho phép ± '+esc($('tol').value)+' g';
+ $('alarmStep2').style.display='none';$('aErr').textContent='';
+ alarmBtns([{t:'CÂN LẠI',fn:reweigh},{t:'XÁC NHẬN NGUYÊN NHÂN',ghost:true,fn:askReason}]);
+ $('alarm').style.display='flex';beep();stopBeep();beepT=setInterval(beep,1500);}
+function hideAlarm(){stopBeep();badOpen=false;$('alarm').style.display='none';}
+function reweigh(){hideAlarm();lastKey='';cur=null;render();
+ $('saveMsg').textContent='Đã bỏ kết quả '+f3(badW)+' kg (không lưu). Hãy đặt lại thùng lên cân.';badW=0;flushQ();}
+function askReason(){stopBeep();const c=capWord();
+ $('aNote').value='';$('aLe').value='';$('aLeCap').textContent=c;$('aErr').textContent='';
+ $('alarmStep2').style.display='block';
+ alarmBtns([{t:'Quay lại',ghost:true,fn:()=>{$('alarmStep2').style.display='none';alarmBtns([{t:'CÂN LẠI',fn:reweigh},{t:'XÁC NHẬN NGUYÊN NHÂN',ghost:true,fn:askReason}]);}},
+  {t:'LƯU',fn:saveReason}]);
+ setTimeout(()=>$('aNote').focus(),50);}
+function saveReason(){const n=$('aNote').value.trim(),le=$('aLe').value.trim();
+ if(!n){$('aErr').textContent='Hãy chọn nguyên nhân.';$('aNote').focus();return;}
+ if(le!==''&&!(num(le)>=0)){$('aErr').textContent='Số lượng không hợp lệ.';return;}
+ const w=badW;hideAlarm();badW=0;doAdd(w,{note:n,le:le});flushQ();}
 function warnStd(){openModal('⚠ Chưa có khối lượng chuẩn','Ô <b>Khối lượng chuẩn (kg)</b> đang trống. Hãy nhập khối lượng chuẩn rồi bấm Enter hoặc chạm ra ngoài ô; các lần cân đang chờ sẽ được ghi ngay sau đó.',[{t:'Nhập ngay',fn:()=>$('std').focus()}]);}
 function addEntry(w){if(!isFinite(w)||w<=0)return;
- if(confirming||waitStd){pendQ.push(w);if(waitStd&&$('modal').style.display!=='flex')warnStd();return;}
+ if(confirming||waitStd||badOpen){pendQ.push(w);if(waitStd&&$('modal').style.display!=='flex')warnStd();return;}
  if(log.length===0){askStd(w);return;}
  if(!(num($('std').value)>0)){pendQ.push(w);waitStd=true;warnStd();return;}
  doAdd(w);}
@@ -261,11 +309,14 @@ function askStd(w){confirming=true;const has=num($('std').value)>0;
    if(has){doAdd(w);flushQ();}
    else{waitStd=true;pendW=w;$('saveMsg').textContent='Hãy nhập Khối lượng chuẩn (kg) rồi bấm Enter hoặc chạm ra ngoài ô. Lần cân đầu ('+f3(w)+' kg) sẽ được ghi ngay sau đó.';$('std').focus();}}},
   {t:'Có, lấy làm chuẩn',fn:()=>{confirming=false;$('std').value=f3(w);persist();doAdd(w);flushQ();}}]);}
-function doAdd(w){if(!isFinite(w)||w<=0)return;
- const now=Date.now(),key=f3(w);if(key===lastKey&&now-lastTs<1000)return;lastKey=key;lastTs=now;
- cur=w;const j=judge(w),inf=info(),d=new Date();
+function doAdd(w,why){if(!isFinite(w)||w<=0)return;
+ const now=Date.now(),key=f3(w);
+ if(!why){if(key===lastKey&&now-lastTs<1000)return;lastKey=key;lastTs=now;}
+ cur=w;const j=judge(w);
+ if(j.res!=='ok'&&!why){render();showAlarm(w);return;} /* DƯ/THIẾU: chờ cân lại hoặc xác nhận nguyên nhân */
+ const inf=info(),d=new Date(),le=why?why.le:'';
  log.push({id:now.toString(36)+Math.random().toString(36).slice(2,6),d:dStr(d),t:tStr(d),w:w,res:j.res,
-  q:j.res==='ok'?inf.per:0,le:'',note:'',inf:inf,sy:false,rev:0});
+  q:j.res==='ok'?inf.per:num(le),le:le,note:why?why.note:'',inf:inf,sy:false,rev:0});
  if(log.length>500)log.shift();
  lastIdx=log.length-1;persist();render();renderLog();showNote();autoSync();}
 function parseLine(line){const m=line.match(/([-+]?\s*\d+(?:[.,]\d+)?)\s*(kg|g)?/i);if(!m)return;
@@ -363,13 +414,14 @@ function warnDest(){openModal('Chưa chọn nơi lưu','Hãy bấm <b>ĐIỀU CH
 
 /* ---------- CÒN TIẾP / KẾT THÚC ---------- */
 function clearAll(){ /* làm trống bảng cân và Khối lượng chuẩn; GIỮ các ô thông tin lô hàng còn lại */
- log=[];lastIdx=-1;lastKey='';cur=null;pendW=0;$('std').value='';waitStd=false;pendQ=[];
+ hideAlarm();badW=0;log=[];lastIdx=-1;lastKey='';cur=null;pendW=0;$('std').value='';waitStd=false;pendQ=[];
  $('note').value='';$('le').value='';$('manual').value='';$('noteBox').style.display='none';
  persist();renderLog();render();}
 function showFail(status,err){openModal('Lưu thất bại','<span class="warn">'+esc(err)+'</span><br>Dữ liệu vẫn còn trên máy, chưa bị xóa.',
  [{t:'Thử lại',fn:()=>finish(status,true)},{t:'Đóng',ghost:true}]);}
 async function finish(status,skip,force){
  if(!destReady())return warnDest();
+ if(badOpen){$('alarm').style.display='flex';return;}
  if(!log.length){$('saveMsg').textContent='Chưa có dữ liệu để lưu.';return;}
  if(!(num($('std').value)>0))return warnStd();
  if(!skip){const msg=status==='KẾT THÚC'?'KẾT THÚC lô: lưu toàn bộ dữ liệu, ghi 1 dòng vào sheet TỔNG và làm trống bảng cân (các ô thông tin được giữ lại, trừ Khối lượng chuẩn).':'CÒN TIẾP: lưu toàn bộ dữ liệu lên Google Sheet và làm trống bảng cân (các ô thông tin được giữ lại, trừ Khối lượng chuẩn).';
@@ -417,6 +469,9 @@ $('tabSel').onchange=()=>{const d=curDest();if(d)try{localStorage.setItem('can_t
  if(log.length)markAllUnsynced();autoSync();};
 $('btnTabs').onclick=loadTabs;
 $('btnResume').onclick=openResume;$('btnKeep').onclick=()=>finish('CÒN TIẾP',true);$('btnEnd').onclick=()=>finish('KẾT THÚC',true);
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,audioOn,{passive:true}));
+$('aNote').addEventListener('change',()=>$('aLe').focus());
+$('aLe').addEventListener('keydown',ev=>{if(ev.key==='Enter')saveReason();});
 $('conn').onclick=connect;$('disc').onclick=disconnect;
 $('useManual').onclick=()=>{const v=parseFloat($('manual').value);if(isFinite(v))addEntry(v);};
 UPPER.forEach(k=>$(k).addEventListener('input',()=>{const s=$(k).selectionStart;$(k).value=$(k).value.toUpperCase();try{$(k).setSelectionRange(s,s);}catch(e){}persist();}));
